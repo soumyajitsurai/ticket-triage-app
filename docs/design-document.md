@@ -143,7 +143,7 @@ The public sentence for a hold comes from `_FAILURE_REASONS` in `app.py`. The in
 | Setting | Value |
 | --- | --- |
 | Index | `knowledge-base` |
-| Host | `knowledge-base-y6t09no.svc.aped-4627-b74a.pinecone.io` |
+| Host | `<index-host>.svc.<region>.pinecone.io`, stored in private settings |
 | Namespace | `__default__` |
 | Embedding | `llama-text-embed-v2`, 1024 dimensions, cosine, applied by Pinecone |
 | Source file | `kb/articles.json` |
@@ -210,7 +210,7 @@ The browser records steps as the stream arrives. `output` is added when the resu
 
 `.vercelignore` excludes `.venv`, `.env`, `.env.*`, `chroma_db`, caches, and `.git`.
 
-Vercel detects FastAPI, uses Python 3.12, and installs `requirements.txt`. The production alias is `https://triage-app-fawn-iota.vercel.app`. Deployment protection is Vercel Authentication, so a public visitor sees a Vercel login before the app.
+Vercel detects FastAPI, uses Python 3.12, and installs `requirements.txt`. The production alias is `https://<project>.vercel.app`. Deployment protection is Vercel Authentication, so a public visitor sees a Vercel login before the app.
 
 Hosted environment names, values stored only in Vercel:
 

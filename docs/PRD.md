@@ -185,7 +185,7 @@ Each live triage can call Jev for routing and for the draft check, and can call 
 | Environment | Address | Notes |
 | --- | --- | --- |
 | Local | `http://127.0.0.1:8000/` | `python -m uvicorn app:app --host 127.0.0.1 --port 8000` |
-| Vercel production | `https://triage-app-fawn-iota.vercel.app` | Vercel login, then the app token. |
+| Vercel production | `https://<project>.vercel.app` | Vercel login, then the app token. |
 
 A release is the current project folder deployed with `npx vercel deploy --prod`. The private `.env` file is not part of the upload. The hosted project already has the key names set in Vercel.
 
@@ -210,7 +210,7 @@ These are single live runs. They show the shape of a pass. They are not a promis
 
 ## 14. Changes in version 1.1
 
-Shipped on 29 November 2026 and deployed to `https://triage-app-fawn-iota.vercel.app`.
+Shipped on 29 November 2026 and deployed to `https://<project>.vercel.app`.
 
 | Change | What the reviewer sees |
 | --- | --- |

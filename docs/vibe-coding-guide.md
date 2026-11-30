@@ -134,7 +134,7 @@ Do not call /triage.
 ```text
 Deploy the current folder to the existing Vercel production project.
 Do not print env values.
-Then check /health on https://triage-app-fawn-iota.vercel.app.
+Then check /health on https://<project>.vercel.app.
 ```
 
 Say this only when you want a production deploy. A request to “update the page” is not a deploy.
@@ -199,7 +199,7 @@ Ticket 1 asks for a refund and includes an email address. KB-101 says not to pro
 2. You have asked for the deploy in the chat.
 3. `.env` is not part of the upload. `.vercelignore` already excludes it.
 4. The command is `npx vercel deploy --prod --yes` from this folder.
-5. After it finishes, open `https://triage-app-fawn-iota.vercel.app`. Vercel will ask you to sign in, then the app will ask for Connect.
+5. After it finishes, open `https://<project>.vercel.app`. Vercel will ask you to sign in, then the app will ask for Connect.
 
 Do not put a new key in the deploy command. Add names in the Vercel project settings.
 

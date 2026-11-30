@@ -83,11 +83,8 @@ CHAT_MODEL_STRONG = os.getenv("CHAT_MODEL_STRONG")
 # Use local keyword matching by default to find relevant help articles.
 EMBEDDINGS = os.getenv("EMBEDDINGS", "keyword")
 
-# The host is not a secret. The Pinecone key stays in private settings.
-PINECONE_INDEX_HOST = _text_setting(
-    "PINECONE_INDEX_HOST",
-    "knowledge-base-y6t09no.svc.aped-4627-b74a.pinecone.io",
-)
+# The live host stays in private settings, next to the Pinecone key.
+PINECONE_INDEX_HOST = _text_setting("PINECONE_INDEX_HOST", "")
 PINECONE_NAMESPACE = _text_setting("PINECONE_NAMESPACE", "__default__")
 
 # Limit the number of tokens the model can generate for a reply.

@@ -122,7 +122,7 @@ The hosted app uses Python 3.12, listed in `.python-version`. Search uses the Pi
 Put these names in the private `.env` file and in the Vercel project settings. Copy the API key from the index **Connect** button. Do not put the key in source.
 
 ```dotenv
-PINECONE_INDEX_HOST=knowledge-base-y6t09no.svc.aped-4627-b74a.pinecone.io
+PINECONE_INDEX_HOST=<index-host>.svc.<region>.pinecone.io
 PINECONE_NAMESPACE=__default__
 PINECONE_API_KEY=
 ```

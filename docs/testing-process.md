@@ -176,4 +176,4 @@ The live job reads `TYPESAFE_API_KEY` and `OPENAI_API_KEY` from GitHub secrets. 
 2. If the page changed, run the page check in section 5.
 3. If you asked for one ticket, run section 6 and write down the result.
 4. If you asked for the labeled set, run section 7.
-5. Deploy only after you say so. Then open `/health` on `https://triage-app-fawn-iota.vercel.app`.
+5. Deploy only after you say so. Then open `/health` on `https://<project>.vercel.app`.

@@ -24,10 +24,10 @@ def test_host_drops_the_scheme(monkeypatch):
     monkeypatch.setattr(
         config,
         "PINECONE_INDEX_HOST",
-        "https://knowledge-base-y6t09no.svc.aped-4627-b74a.pinecone.io/",
+        "https://example-index.svc.example.pinecone.io/",
     )
 
-    assert pinecone_store.pinecone_host() == "knowledge-base-y6t09no.svc.aped-4627-b74a.pinecone.io"
+    assert pinecone_store.pinecone_host() == "example-index.svc.example.pinecone.io"
 
 
 def test_documents_send_text_for_pinecone_to_embed():
