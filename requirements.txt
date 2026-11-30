@@ -1,0 +1,15 @@
+langchain>=1.5
+langchain-core>=1.8
+langchain-typesafe>=0.1
+langchain-openai
+python-dotenv
+langchain-text-splitters
+presidio-analyzer
+presidio-anonymizer
+en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+pytest
+langsmith>=0.16
+fastapi
+uvicorn
+pinecone>=7
+# Anthropic drafting, if chosen later: langchain-anthropic

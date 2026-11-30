@@ -1,0 +1,72 @@
+[
+  {
+    "id": 101,
+    "text": "Where in Settings can I change the payment card for my subscription?",
+    "team": "billing",
+    "urgent": 0,
+    "best_article": "KB-102"
+  },
+  {
+    "id": 102,
+    "text": "I need a PDF copy of an older invoice. Where is the invoice history?",
+    "team": "billing",
+    "urgent": 0,
+    "best_article": "KB-108"
+  },
+  {
+    "id": 103,
+    "text": "My card payment failed. When will the system retry it?",
+    "team": "billing",
+    "urgent": 0,
+    "best_article": "KB-104"
+  },
+  {
+    "id": 104,
+    "text": "Our production dashboard is throwing a 500 error right now and work has stopped.",
+    "team": "technical",
+    "urgent": 1,
+    "best_article": "KB-201"
+  },
+  {
+    "id": 105,
+    "text": "I cannot sign in. I need access right now for a client call in five minutes.",
+    "team": "technical",
+    "urgent": 1,
+    "best_article": "KB-202"
+  },
+  {
+    "id": 106,
+    "text": "What is the maximum file size I can upload? I am planning next month's import.",
+    "team": "technical",
+    "urgent": 0,
+    "best_article": "KB-213"
+  },
+  {
+    "id": 107,
+    "text": "Where can I subscribe to emails about incidents?",
+    "team": "technical",
+    "urgent": 0,
+    "best_article": "KB-203"
+  },
+  {
+    "id": 108,
+    "text": "Where can we request a quote for a new plan?",
+    "team": "sales",
+    "urgent": 0,
+    "best_article": "KB-305"
+  },
+  {
+    "id": 109,
+    "text": "How many people can use Starter versus Team?",
+    "team": "sales",
+    "urgent": 0,
+    "best_article": "KB-303"
+  },
+  {
+    "id": 110,
+    "text": "Is there a nonprofit discount for a volunteer-run charity?",
+    "team": "sales",
+    "urgent": 0,
+    "best_article": null
+  }
+]

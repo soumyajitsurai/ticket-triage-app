@@ -1,0 +1,24 @@
+{
+  "command": "python app.py --ticket-id 1",
+  "input": {
+    "ticket_id": 1,
+    "text": "Hi, I'm Maria Lopez (maria.lopez@example.com). I was charged twice for my subscription this month. Could you refund the extra payment?"
+  },
+  "output": {
+    "ticket_id": 1,
+    "action": "human_review",
+    "route": "normal",
+    "reason": "invalid proposal",
+    "status": "handoff",
+    "reply": null
+  },
+  "cost": {
+    "ticket_usd": 0.000291,
+    "partial": true,
+    "partial_reason": "embeddings not metered",
+    "calls": {
+      "jev": 2,
+      "gpt-4o-mini": 4
+    }
+  }
+}

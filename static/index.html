@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ticket triage</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f6f8;
+      --ink: #1c3148;
+      --muted: #6b7c8f;
+      --line: #d7e0e8;
+      --green: #3e6f94;
+      --lime: #d5e4f0;
+      --white: #fff;
+      --serif: Georgia, "Times New Roman", serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.5 "DM Sans", system-ui, sans-serif;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid #8aafc9;
+      outline-offset: 2px;
+    }
+    .shell { max-width: 1080px; margin: 0 auto; padding: 0 28px 48px; }
+    .topbar {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .wordmark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: 800 26px/1 "Manrope", sans-serif;
+      letter-spacing: -1.2px;
+    }
+    .wordmark span { color: var(--green); margin-left: -6px; }
+    .mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--ink);
+      color: var(--lime);
+      font-size: 16px;
+    }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--white);
+    }
+    .status-pill i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #a8b4c0;
+      display: block;
+    }
+    button.status-pill { background: var(--white); }
+    .status-pill.ok { color: var(--ink); }
+    .status-pill.ok i { background: #2a7ab5; }
+    .status-pill.bad i { background: #c44536; }
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px;
+      width: min(420px, calc(100% - 32px));
+      background: var(--paper);
+      color: var(--ink);
+    }
+    dialog::backdrop { background: rgba(30, 53, 45, 0.4); }
+    dialog h2 { margin: 0 0 8px; font: 600 24px/1.2 "Manrope", sans-serif; }
+    dialog p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .dialog-actions .primary { width: auto; margin-top: 0; }
+    .text-button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 12px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 28px;
+      align-items: center;
+      padding: 36px 0 22px;
+    }
+    .hero-copy { max-width: 640px; }
+    .hero-art svg { width: 100%; height: auto; display: block; }
+    .eyebrow {
+      margin: 0 0 10px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #3e6f94;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font: 600 clamp(36px, 5vw, 52px)/1.08 "Manrope", sans-serif;
+      letter-spacing: -1.8px;
+    }
+    h1 em { font-family: var(--serif); font-weight: 400; font-style: italic; color: var(--green); }
+    .lede { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
+    .track {
+      display: flex;
+      gap: 8px;
+      list-style: none;
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .track li {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8fa0b3;
+    }
+    /* The icon disc follows the step: pale while waiting, bright while current, filled when finished. */
+    .track li svg {
+      display: block;
+      width: 18px;
+      height: 18px;
+      margin: 0 auto 8px;
+      padding: 7px;
+      box-sizing: content-box;
+      border-radius: 50%;
+      background: #eef3f7;
+      color: #8fa0b3;
+    }
+    .track li[data-state="active"] { color: #1c3148; }
+    .track li[data-state="active"] svg {
+      background: #d5e4f0;
+      color: #2a7ab5;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .track li[data-state="done"] { color: #2f5d82; }
+    .track li[data-state="done"] svg {
+      background: #3e6f94;
+      color: #fff;
+    }
+    .track li[data-state="skipped"] { color: #b7c3cf; }
+    .track li[data-state="skipped"] svg {
+      background: transparent;
+      color: #c5d0db;
+    }
+    @keyframes pulse { 50% { transform: scale(1.12); } }
+    @media (prefers-reduced-motion: reduce) {
+      .track li[data-state="active"] svg { animation: none; }
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      min-height: 560px;
+    }
+    form { padding: 28px 24px; border-right: 1px solid var(--line); }
+    form h2, .panel h2 {
+      margin: 0 0 6px;
+      font: 600 22px/1.2 "Manrope", sans-serif;
+      letter-spacing: -0.6px;
+    }
+    .hint { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+    label { display: block; margin: 16px 0 7px; font-size: 12px; font-weight: 600; }
+    input, textarea, .picker-button {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--white);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 12px;
+    }
+    textarea { min-height: 140px; resize: vertical; line-height: 1.6; background: #f7f9fb; }
+    .picker { position: relative; }
+    .picker-button {
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .picker-menu {
+      position: absolute;
+      z-index: 3;
+      left: 0;
+      right: 0;
+      margin: 6px 0 0;
+      padding: 6px;
+      list-style: none;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      max-height: 240px;
+      overflow: auto;
+      box-shadow: 0 12px 32px rgba(36, 62, 54, 0.08);
+    }
+    .picker-menu button {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 2rem 1fr;
+      gap: 8px;
+      text-align: left;
+      background: transparent;
+      color: var(--ink);
+      border: 0;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 13px;
+    }
+    .picker-menu button span:first-child { color: var(--green); font-weight: 600; }
+    .picker-menu button span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .picker-menu button[aria-selected="true"],
+    .picker-menu button:hover { background: #e8f1f8; }
+    button.primary {
+      width: 100%;
+      margin-top: 18px;
+      border: 0;
+      border-radius: 6px;
+      padding: 14px 16px;
+      background: var(--ink);
+      color: white;
+      font-weight: 600;
+    }
+    button.primary:hover { background: #2a4560; }
+    button.primary:disabled { opacity: 0.6; cursor: wait; }
+    .error {
+      color: #a44936;
+      background: #fff6f1;
+      border-radius: 6px;
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .panel {
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .panel-top {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .empty, .result { padding: 28px 24px; }
+    .empty { margin: auto; text-align: center; max-width: 360px; }
+    .waiting { width: 140px; height: auto; display: block; margin: 0 auto 18px; }
+    .empty h2 { font-size: 28px; }
+    .result h2 { margin-bottom: 16px; }
+    dl { margin: 0; display: grid; grid-template-columns: 7.5rem 1fr; gap: 10px 14px; }
+    dt { color: var(--muted); font-size: 12px; font-weight: 600; }
+    dd { margin: 0; font-size: 14px; }
+    dd.reason { color: #a44936; }
+    .reply { white-space: pre-wrap; line-height: 1.7; }
+    .memory {
+      margin-top: 18px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .panel-toggle {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      padding: 18px 20px;
+      text-align: left;
+      font: 600 22px/1.2 "Manrope", sans-serif;
+      letter-spacing: -0.6px;
+    }
+    .memory.is-collapsed .panel-toggle { border-bottom: 0; }
+    .panel-chevron {
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--muted);
+      border-bottom: 2px solid var(--muted);
+      transform: rotate(45deg);
+      margin-top: -4px;
+    }
+    .memory.is-collapsed .panel-chevron { transform: rotate(-45deg); margin-top: 0; }
+    .memory.is-collapsed .memory-panels { display: none; }
+    .memory-panels {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 200px;
+    }
+    .memory-list, .memory-trace { padding: 22px 20px; min-width: 0; }
+    .memory-list { border-right: 1px solid var(--line); }
+    .run-list, .trace-steps { list-style: none; margin: 12px 0 0; padding: 0; }
+    .run-list button {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      background: transparent;
+      color: var(--ink);
+      border: 0;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .run-list button[aria-selected="true"],
+    .run-list button:hover { background: #e8f1f8; }
+    .run-id { font-weight: 600; }
+    .run-status { font-size: 12px; color: var(--muted); }
+    .trace-steps li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .trace-block { margin-top: 16px; }
+    .trace-block h3 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .trace-grid { margin: 0; display: grid; grid-template-columns: 8rem 1fr; gap: 8px 12px; }
+    .trace-grid dt { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .trace-grid dd { margin: 0; font-size: 14px; }
+    @media (max-width: 800px) {
+      .shell { padding: 0 16px 32px; }
+      .workspace, .memory-panels { grid-template-columns: 1fr; }
+      .panel-toggle { grid-template-columns: 1fr 1fr auto; }
+      form, .memory-list { border-right: 0; border-bottom: 1px solid var(--line); }
+      .hero { grid-template-columns: 1fr; gap: 8px; }
+      .hero-art { max-width: 240px; }
+      .track { overflow-x: auto; }
+      .track li { min-width: 72px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="wordmark"><b class="mark">↗</b> triage<span>.</span></div>
+      <button type="button" class="status-pill" id="connect-button">
+        <i id="status-dot"></i><span id="status">Connect</span>
+      </button>
+    </header>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Support desk</p>
+        <h1>Route the ticket. <em>See what comes back.</em></h1>
+        <p class="lede">Send one synthetic ticket. A reply appears only when the checks pass.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 280 180">
+          <circle cx="214" cy="34" r="26" fill="#d5e4f0"/>
+          <rect x="16" y="26" width="112" height="128" rx="14" fill="#fff" stroke="#d7e0e8"/>
+          <path d="M16 40c0-8 6-14 14-14h8v128h-8c-8 0-14-6-14-14V40z" fill="#3e6f94"/>
+          <circle cx="30" cy="58" r="3" fill="#d5e4f0"/>
+          <circle cx="30" cy="90" r="3" fill="#d5e4f0"/>
+          <circle cx="30" cy="122" r="3" fill="#d5e4f0"/>
+          <rect x="46" y="48" width="64" height="8" rx="4" fill="#1c3148"/>
+          <rect x="46" y="66" width="52" height="6" rx="3" fill="#d7e0e8"/>
+          <rect x="46" y="80" width="58" height="6" rx="3" fill="#d7e0e8"/>
+          <rect x="46" y="100" width="36" height="16" rx="8" fill="#d5e4f0"/>
+          <path d="M138 90h22" stroke="#3e6f94" stroke-width="2" stroke-linecap="round"/>
+          <path d="M154 84l8 6-8 6" fill="none" stroke="#3e6f94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="168" y="48" width="96" height="92" rx="14" fill="#1c3148"/>
+          <rect x="184" y="66" width="52" height="6" rx="3" fill="#d5e4f0"/>
+          <rect x="184" y="80" width="64" height="6" rx="3" fill="#3d5a73"/>
+          <rect x="184" y="94" width="40" height="6" rx="3" fill="#3d5a73"/>
+          <circle cx="240" cy="118" r="14" fill="#3e6f94"/>
+          <path d="M233 118l5 5 9-10" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </section>
+    <ol class="track" id="track">
+      <li data-stage="initiate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h10l4 4v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M15 6v4h4M7 14h6M7 17h4"/></svg>Initiate</li>
+      <li data-stage="jev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Jev</li>
+      <li data-stage="supervisor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.2-3 3.4-4.5 7-4.5S17.8 16 19 19"/><path d="M17 8h3M18.5 6.5v3"/></svg>Supervisor</li>
+      <li data-stage="agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6M4 20l1-4L15 6l4 4L9 20l-4 1z"/></svg>Agent</li>
+      <li data-stage="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg>Tools</li>
+      <li data-stage="output"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 12l2.5 2.5L16 9"/></svg>Output</li>
+    </ol>
+    <div class="workspace">
+      <form id="form">
+        <h2>New ticket</h2>
+        <p class="hint">Connect with the app token, then choose a saved ticket.</p>
+        <label id="ticket-label" for="ticket-button">Ticket</label>
+        <div class="picker">
+          <button type="button" class="picker-button" id="ticket-button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="ticket-label">Loading tickets…</button>
+          <ul class="picker-menu" id="ticket-menu" role="listbox" hidden></ul>
+        </div>
+        <label for="ticket-text">Ticket text</label>
+        <textarea id="ticket-text" name="text" readonly></textarea>
+        <button class="primary" id="submit" type="submit">Triage</button>
+        <p class="error" id="error" hidden></p>
+      </form>
+      <section class="panel">
+        <div class="panel-top">Result</div>
+        <div class="empty" id="empty">
+          <svg class="waiting" viewBox="0 0 140 108" aria-hidden="true">
+            <rect x="18" y="64" width="104" height="30" rx="10" fill="#d5e4f0"/>
+            <rect x="34" y="16" width="72" height="62" rx="10" fill="#fff" stroke="#c9d6e2"/>
+            <path d="M34 26c0-6 4-10 10-10h6v62h-6c-6 0-10-4-10-10V26z" fill="#3e6f94"/>
+            <rect x="58" y="34" width="34" height="6" rx="3" fill="#1c3148"/>
+            <rect x="58" y="48" width="28" height="5" rx="2.5" fill="#d7e0e8"/>
+            <rect x="58" y="60" width="20" height="5" rx="2.5" fill="#d5e4f0"/>
+          </svg>
+          <h2>Waiting for a ticket.</h2>
+          <p class="hint">The route, sources, and reply will land here.</p>
+        </div>
+        <section class="result" id="result" hidden>
+          <h2>This ticket</h2>
+          <dl>
+            <dt>Ticket</dt><dd id="out-id"></dd>
+            <dt>Department</dt><dd id="out-department"></dd>
+            <dt>Route</dt><dd id="out-route"></dd>
+            <dt>Sources</dt><dd id="out-sources"></dd>
+            <dt>Reply status</dt><dd id="out-status"></dd>
+            <dt id="reason-label">Reason</dt><dd class="reason" id="out-reason"></dd>
+            <dt>Reply</dt><dd class="reply" id="out-reply"></dd>
+          </dl>
+        </section>
+      </section>
+    </div>
+    <section class="memory" id="memory">
+      <button type="button" class="panel-toggle" id="memory-toggle" aria-expanded="true" aria-controls="memory-panels">
+        <span>Run memory</span><span>Trace</span><i class="panel-chevron" aria-hidden="true"></i>
+      </button>
+      <div class="memory-panels" id="memory-panels">
+        <div class="memory-list">
+          <p class="hint">This tab keeps the last 20 runs. Closing the tab clears them.</p>
+          <p class="hint" id="run-empty">No runs in this tab yet.</p>
+          <ul class="run-list" id="run-list"></ul>
+        </div>
+        <div class="memory-trace" id="memory-trace">
+          <p class="hint" id="trace-empty">Choose a run to see its steps.</p>
+          <div id="trace-detail" hidden></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <dialog id="token-dialog">
+    <form id="token-form">
+      <h2>App token</h2>
+      <p>Paste only the value from the private env file.</p>
+      <label for="token">Token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false">
+      <p class="error" id="token-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="text-button" id="token-cancel">Cancel</button>
+        <button type="submit" class="primary">Check token</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+    // The token stays in this tab. It is not written into the page or a cookie.
+    var TOKEN_KEY = "triageApiToken";
+    // Runs stay in this tab only. The server does not keep a shared list.
+    var RUNS_KEY = "triageRuns";
+    var RUN_LIMIT = 20;
+
+    var tokenInput = document.getElementById("token");
+    var tokenDialog = document.getElementById("token-dialog");
+    var connectButton = document.getElementById("connect-button");
+    var ticketButton = document.getElementById("ticket-button");
+    var ticketMenu = document.getElementById("ticket-menu");
+    var textInput = document.getElementById("ticket-text");
+    var errorLine = document.getElementById("error");
+    var resultBox = document.getElementById("result");
+    var submitButton = document.getElementById("submit");
+    var tickets = [];
+    var selectedId = null;
+
+    function storedToken() {
+      return sessionStorage.getItem(TOKEN_KEY) || "";
+    }
+
+    function showConnection(state, label) {
+      connectButton.classList.remove("ok", "bad");
+      if (state) connectButton.classList.add(state);
+      document.getElementById("status").textContent = label;
+    }
+
+    function checkToken(token) {
+      return fetch("/auth", { headers: { "Authorization": "Bearer " + token } })
+        .then(function (response) { return response.ok; })
+        .catch(function () { return false; });
+    }
+
+    function selectedTicket() {
+      for (var index = 0; index < tickets.length; index += 1) {
+        if (tickets[index].id === selectedId) return tickets[index];
+      }
+      return null;
+    }
+
+    function preview(text) {
+      var line = text.replace(/\s+/g, " ").trim();
+      if (line.length > 72) return line.slice(0, 69) + "…";
+      return line;
+    }
+
+    function showSelectedTicket() {
+      var ticket = selectedTicket();
+      textInput.value = ticket ? ticket.text : "";
+      ticketButton.textContent = ticket ? ticket.id + " — " + preview(ticket.text) : "Choose a ticket";
+      var options = ticketMenu.querySelectorAll("button");
+      for (var index = 0; index < options.length; index += 1) {
+        options[index].setAttribute("aria-selected", options[index].dataset.id === String(selectedId) ? "true" : "false");
+      }
+    }
+
+    function setMenuOpen(open) {
+      ticketMenu.hidden = !open;
+      ticketButton.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    ticketButton.addEventListener("click", function () {
+      setMenuOpen(ticketMenu.hidden);
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!ticketButton.contains(event.target) && !ticketMenu.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    });
+
+    // The menu shows the id and a short line. The box below keeps the full text.
+    fetch("/tickets").then(function (response) {
+      if (!response.ok) throw new Error("tickets");
+      return response.json();
+    }).then(function (rows) {
+      tickets = rows;
+      ticketMenu.replaceChildren();
+      rows.forEach(function (ticket) {
+        var item = document.createElement("li");
+        var choice = document.createElement("button");
+        choice.type = "button";
+        choice.dataset.id = String(ticket.id);
+        choice.setAttribute("role", "option");
+        var idLabel = document.createElement("span");
+        idLabel.textContent = String(ticket.id);
+        var textLabel = document.createElement("span");
+        textLabel.textContent = preview(ticket.text);
+        choice.appendChild(idLabel);
+        choice.appendChild(textLabel);
+        choice.addEventListener("click", function () {
+          selectedId = ticket.id;
+          showSelectedTicket();
+          setMenuOpen(false);
+        });
+        item.appendChild(choice);
+        ticketMenu.appendChild(item);
+      });
+      if (rows.length) selectedId = rows[0].id;
+      showSelectedTicket();
+    }).catch(function () {
+      ticketButton.textContent = "Choose a ticket";
+      showError("The ticket list did not load.");
+    });
+
+    function showError(message) {
+      errorLine.hidden = false;
+      errorLine.textContent = message;
+    }
+
+    function clearError() {
+      errorLine.hidden = true;
+      errorLine.textContent = "";
+    }
+
+    connectButton.addEventListener("click", function () {
+      document.getElementById("token-error").hidden = true;
+      tokenInput.value = "";
+      tokenDialog.showModal();
+    });
+
+    document.getElementById("token-cancel").addEventListener("click", function () {
+      tokenDialog.close();
+    });
+
+    document.getElementById("token-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var tokenError = document.getElementById("token-error");
+      var token = cleanToken(tokenInput.value);
+      tokenError.hidden = true;
+      if (!token) {
+        tokenError.hidden = false;
+        tokenError.textContent = "Paste the app token first.";
+        return;
+      }
+      checkToken(token).then(function (accepted) {
+        if (!accepted) {
+          sessionStorage.removeItem(TOKEN_KEY);
+          showConnection("bad", "Rejected");
+          tokenError.hidden = false;
+          tokenError.textContent = "That token was not accepted.";
+          return;
+        }
+        sessionStorage.setItem(TOKEN_KEY, token);
+        showConnection("ok", "Connected");
+        tokenDialog.close();
+      });
+    });
+
+    if (storedToken()) {
+      checkToken(storedToken()).then(function (accepted) {
+        if (accepted) showConnection("ok", "Connected");
+        else {
+          sessionStorage.removeItem(TOKEN_KEY);
+          showConnection("bad", "Rejected");
+        }
+      });
+    }
+
+    var STAGES = ["initiate", "jev", "supervisor", "agent", "tools", "output"];
+    var currentStage = null;
+
+    function setStage(stage, state) {
+      var node = document.querySelector('[data-stage="' + stage + '"]');
+      if (node) node.dataset.state = state;
+    }
+
+    function resetTrack() {
+      currentStage = null;
+      STAGES.forEach(function (stage) { setStage(stage, "waiting"); });
+    }
+
+    function activate(stage) {
+      if (STAGES.indexOf(stage) < 0 || stage === currentStage) return;
+      if (currentStage) setStage(currentStage, "done");
+      setStage(stage, "active");
+      currentStage = stage;
+    }
+
+    function settle(showOutput) {
+      if (currentStage) setStage(currentStage, "done");
+      currentStage = null;
+      STAGES.forEach(function (stage) {
+        var node = document.querySelector('[data-stage="' + stage + '"]');
+        if (node && node.dataset.state === "waiting") setStage(stage, "skipped");
+      });
+      if (showOutput) setStage("output", "done");
+    }
+
+    function showResult(body) {
+      document.getElementById("out-id").textContent = body.ticket_id == null ? "" : String(body.ticket_id);
+      document.getElementById("out-department").textContent = body.department || "";
+      document.getElementById("out-route").textContent = body.route || "";
+      document.getElementById("out-sources").textContent = (body.sources || []).join(", ");
+      document.getElementById("out-status").textContent = body.reply_status || "";
+      var reason = body.reply_status === "withheld" ? (body.failure_reason || "") : "";
+      document.getElementById("reason-label").hidden = !reason;
+      document.getElementById("out-reason").hidden = !reason;
+      document.getElementById("out-reason").textContent = reason;
+      // A withheld reply is null. Leave that line blank.
+      document.getElementById("out-reply").textContent = body.reply || "";
+      resultBox.hidden = false;
+      document.getElementById("empty").hidden = true;
+    }
+
+    function readEvents(response, onEvent) {
+      var reader = response.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = "";
+      function pump() {
+        return reader.read().then(function (chunk) {
+          if (chunk.done) return;
+          buffer += decoder.decode(chunk.value, { stream: true });
+          var blocks = buffer.split("\n\n");
+          buffer = blocks.pop();
+          blocks.forEach(function (block) {
+            var eventName = "message";
+            var data = "";
+            block.split("\n").forEach(function (line) {
+              if (line.indexOf("event:") === 0) eventName = line.slice(6).trim();
+              if (line.indexOf("data:") === 0) data += line.slice(5).trim();
+            });
+            if (!data) return;
+            onEvent(eventName, JSON.parse(data));
+          });
+          return pump();
+        });
+      }
+      return pump();
+    }
+
+    var selectedRunId = null;
+    var activeRunId = null;
+    var runSerial = 0;
+    var STAGE_LABELS = {
+      initiate: "Initiate",
+      jev: "Jev",
+      supervisor: "Supervisor",
+      agent: "Agent",
+      tools: "Tools",
+      output: "Output"
+    };
+
+    function loadRuns() {
+      try {
+        var rows = JSON.parse(sessionStorage.getItem(RUNS_KEY) || "[]");
+        return Array.isArray(rows) ? rows : [];
+      } catch (ignore) {
+        return [];
+      }
+    }
+
+    function saveRuns(rows) {
+      sessionStorage.setItem(RUNS_KEY, JSON.stringify(rows.slice(0, RUN_LIMIT)));
+    }
+
+    function rememberRun(run) {
+      var rows = loadRuns().filter(function (item) { return item && item.id !== run.id; });
+      rows.unshift(run);
+      saveRuns(rows);
+    }
+
+    function startRun(ticketId) {
+      var now = Date.now();
+      var run = {
+        id: now + "-" + (runSerial += 1),
+        ticketId: ticketId,
+        started: now,
+        steps: [{ stage: "initiate", at: now }],
+        status: "running",
+        result: null
+      };
+      selectedRunId = run.id;
+      activeRunId = run.id;
+      setMemoryOpen(true);
+      rememberRun(run);
+      renderMemory();
+      return run.id;
+    }
+
+    function updateRun(id, change) {
+      var rows = loadRuns();
+      for (var index = 0; index < rows.length; index += 1) {
+        if (rows[index] && rows[index].id === id) {
+          change(rows[index]);
+          saveRuns(rows);
+          renderMemory();
+          return;
+        }
+      }
+    }
+
+    function noteStep(id, stage) {
+      if (!stage || !STAGE_LABELS[stage]) return;
+      updateRun(id, function (run) {
+        var last = run.steps[run.steps.length - 1];
+        if (last && last.stage === stage) return;
+        run.steps.push({ stage: stage, at: Date.now() });
+      });
+    }
+
+    function keptResult(body) {
+      var trace = body && body.trace && typeof body.trace === "object" ? body.trace : {};
+      var timings = trace.timings_ms && typeof trace.timings_ms === "object" ? trace.timings_ms : {};
+      var scores = trace.scores && typeof trace.scores === "object" ? trace.scores : {};
+      return {
+        department: body.department || "",
+        route: body.route || "",
+        sources: Array.isArray(body.sources) ? body.sources.slice() : [],
+        reply_status: body.reply_status || "",
+        failure_reason: body.failure_reason || "",
+        reply: body.reply || "",
+        trace: {
+          tools: Array.isArray(trace.tools) ? trace.tools.slice() : [],
+          model: trace.model || "",
+          tone: trace.tone || "",
+          pii_masked: typeof trace.pii_masked === "boolean" ? trace.pii_masked : null,
+          draft_attempted: trace.draft_attempted === true,
+          timings_ms: {
+            mask: timings.mask,
+            route: timings.route,
+            agent: timings.agent,
+            check: timings.check
+          },
+          scores: {
+            prompt_injection: scores.prompt_injection,
+            frustration: scores.frustration,
+            is_urgent: scores.is_urgent
+          }
+        }
+      };
+    }
+
+    function finishRun(id, status, body) {
+      updateRun(id, function (run) {
+        run.status = status;
+        run.finished = Date.now();
+        if (body) run.result = keptResult(body);
+      });
+      if (activeRunId === id) activeRunId = null;
+    }
+
+    function addText(parent, tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      node.textContent = text;
+      parent.appendChild(node);
+      return node;
+    }
+
+    function shown(value) {
+      if (value === 0 || value === false) return String(value);
+      return value ? String(value) : "—";
+    }
+
+    function timing(value) {
+      return typeof value === "number" ? value + " ms" : "—";
+    }
+
+    function addBlock(parent, title, text) {
+      var block = document.createElement("div");
+      block.className = "trace-block";
+      addText(block, "h3", "", title);
+      addText(block, "p", "hint", text);
+      parent.appendChild(block);
+    }
+
+    function addGrid(parent, title, rows) {
+      var block = document.createElement("div");
+      block.className = "trace-block";
+      addText(block, "h3", "", title);
+      var grid = document.createElement("dl");
+      grid.className = "trace-grid";
+      rows.forEach(function (row) {
+        addText(grid, "dt", "", row[0]);
+        addText(grid, "dd", "", row[1]);
+      });
+      block.appendChild(grid);
+      parent.appendChild(block);
+    }
+
+    function renderTrace(rows) {
+      var empty = document.getElementById("trace-empty");
+      var detail = document.getElementById("trace-detail");
+      var run = null;
+      for (var index = 0; index < rows.length; index += 1) {
+        if (rows[index] && rows[index].id === selectedRunId) run = rows[index];
+      }
+      detail.replaceChildren();
+      if (!run) {
+        empty.hidden = false;
+        detail.hidden = true;
+        return;
+      }
+      empty.hidden = true;
+      detail.hidden = false;
+      var steps = document.createElement("ol");
+      steps.className = "trace-steps";
+      (run.steps || []).forEach(function (step) {
+        var item = document.createElement("li");
+        var elapsed = Math.max(0, (step.at || run.started) - run.started);
+        addText(item, "span", "", STAGE_LABELS[step.stage] || step.stage);
+        addText(item, "span", "", elapsed + " ms");
+        steps.appendChild(item);
+      });
+      detail.appendChild(steps);
+      if (!run.result) {
+        addBlock(detail, "Result", run.status === "failed" ? "This run did not finish." : "Still running.");
+        return;
+      }
+      var result = run.result;
+      var trace = result.trace || {};
+      var timings = trace.timings_ms || {};
+      var scores = trace.scores || {};
+      addBlock(detail, "Tools", shown((trace.tools || []).join(", ")));
+      addBlock(detail, "Model", shown(trace.model));
+      addBlock(detail, "Tone", shown(trace.tone));
+      addBlock(detail, "Personal data masked", trace.pii_masked === true ? "Yes" : trace.pii_masked === false ? "No" : "—");
+      addBlock(detail, "Draft attempted", trace.draft_attempted ? "Yes" : "No");
+      addGrid(detail, "Timings", [
+        ["Mask", timing(timings.mask)],
+        ["Route", timing(timings.route)],
+        ["Agent", timing(timings.agent)],
+        ["Check", timing(timings.check)]
+      ]);
+      addGrid(detail, "Scores", [
+        ["Injection", shown(scores.prompt_injection)],
+        ["Frustration", shown(scores.frustration)],
+        ["Urgent", shown(scores.is_urgent)]
+      ]);
+      addGrid(detail, "Result", [
+        ["Department", shown(result.department)],
+        ["Route", shown(result.route)],
+        ["Sources", shown((result.sources || []).join(", "))],
+        ["Reply status", shown(result.reply_status)],
+        ["Reason", shown(result.failure_reason)],
+        ["Reply", shown(result.reply)]
+      ]);
+    }
+
+    function renderMemory() {
+      var rows = loadRuns();
+      var list = document.getElementById("run-list");
+      var empty = document.getElementById("run-empty");
+      list.replaceChildren();
+      empty.hidden = rows.length > 0;
+      rows.forEach(function (run) {
+        if (!run || !run.id) return;
+        var item = document.createElement("li");
+        var button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-selected", run.id === selectedRunId ? "true" : "false");
+        addText(button, "span", "run-id", "Ticket " + run.ticketId);
+        var label = run.status === "done" ? "Done" : run.status === "failed" ? "Failed" : "Running";
+        addText(button, "span", "run-status", label);
+        button.addEventListener("click", function () {
+          selectedRunId = run.id;
+          renderMemory();
+        });
+        item.appendChild(button);
+        list.appendChild(item);
+      });
+      renderTrace(rows);
+    }
+
+    var memoryOpen = true;
+
+    function setMemoryOpen(open) {
+      memoryOpen = open;
+      document.getElementById("memory").classList.toggle("is-collapsed", !open);
+      document.getElementById("memory-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    document.getElementById("memory-toggle").addEventListener("click", function () {
+      setMemoryOpen(!memoryOpen);
+    });
+
+    resetTrack();
+    renderMemory();
+
+    function cleanToken(value) {
+      var token = value.trim();
+      if (token.toLowerCase().indexOf("bearer ") === 0) token = token.slice(7).trim();
+      if (token.indexOf("TRIAGE_API_TOKEN") === 0 && token.indexOf("=") !== -1) {
+        token = token.slice(token.indexOf("=") + 1).trim();
+      }
+      if ((token.charAt(0) === "\"" && token.charAt(token.length - 1) === "\"") ||
+          (token.charAt(0) === "'" && token.charAt(token.length - 1) === "'")) {
+        token = token.slice(1, -1).trim();
+      }
+      return token;
+    }
+
+    document.getElementById("form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      clearError();
+      resultBox.hidden = true;
+      document.getElementById("empty").hidden = false;
+      var token = storedToken();
+      var ticket = selectedTicket();
+      if (!token) {
+        showError("Connect with the app token first.");
+        tokenDialog.showModal();
+        return;
+      }
+      if (!ticket) {
+        showError("Choose a ticket.");
+        return;
+      }
+      sessionStorage.setItem(TOKEN_KEY, token);
+      resetTrack();
+      activate("initiate");
+      var runId = startRun(ticket.id);
+      submitButton.disabled = true;
+
+      function sendTicket(url) {
+        return fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify({ id: ticket.id, text: ticket.text })
+        });
+      }
+
+      sendTicket("/triage/stream").then(function (response) {
+        if (response.status === 404) return sendTicket("/triage");
+        return response;
+      }).then(function (response) {
+        if (response.status === 401) {
+          resetTrack();
+          finishRun(runId, "failed");
+          showConnection("bad", "Rejected");
+          showError("Not authenticated. Open Connect and paste only the token value.");
+          return;
+        }
+        if (!response.ok) {
+          return response.text().then(function (text) {
+            var detail = "";
+            try { detail = JSON.parse(text).detail || ""; } catch (ignore) {}
+            resetTrack();
+            finishRun(runId, "failed");
+            showError(detail || "The ticket was not triaged.");
+          });
+        }
+        var type = response.headers.get("content-type") || "";
+        if (type.indexOf("text/event-stream") === -1) {
+          return response.json().then(function (body) {
+            settle(true);
+            noteStep(runId, "output");
+            finishRun(runId, "done", body);
+            showResult(body);
+          });
+        }
+        return readEvents(response, function (eventName, payload) {
+          if (eventName === "stage") {
+            activate(payload.stage);
+            noteStep(runId, payload.stage);
+          }
+          if (eventName === "result") {
+            settle(true);
+            noteStep(runId, "output");
+            finishRun(runId, "done", payload);
+            showResult(payload);
+          }
+          if (eventName === "error") {
+            settle(false);
+            finishRun(runId, "failed");
+            showError(payload.detail || "The ticket was not triaged.");
+          }
+        });
+      }).catch(function () {
+        settle(false);
+        finishRun(runId, "failed");
+        showError("The ticket was not triaged.");
+      }).then(function () {
+        submitButton.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>
